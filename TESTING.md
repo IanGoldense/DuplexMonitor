@@ -6,12 +6,12 @@ Development host was CachyOS Linux with Plasma, KSystemStats, and libksysguard 6
 
 | Check | Result |
 | --- | --- |
-| Qt Quick Test with the offscreen software backend, at 1×, 1.25×, and 2× | 26 passes, zero failures at each scale |
+| Qt Quick Test with the offscreen software backend, at 1×, 1.25×, and 2× | 27 passes, zero failures at each scale |
 | Qt 6 `qmllint` on package, development files, and tests | Clean |
 | Asset archive and native package commands | Built and installed, inspected, upgraded, and removed via `kpackagetool6` with isolated XDG directories |
 | Plasma Windowed | Loaded the installed archive offscreen and in a private KWin Wayland compositor. The KCM pages were exercised separately with Qt Quick Test. |
 | Live KSystemStats | Two devices supplied valid usage readings on independent sensor paths. In the two-provider probe, both sensors continued reporting to the remaining provider after the peer was removed. |
-| Visual review | Inspected light, dark overlap, and compact screenshots. The Qt tests check solid fills, per-GPU recoloring, the center gap, plotting to the right edge, legend order, and time labels at different history lengths. |
+| Visual review | Inspected light, dark overlap, and compact screenshots. The Qt tests check both gradient directions, independent line and infill colors, the center gap, right-edge layout, live traces between reports, legend order, and time labels at different history lengths. |
 
 Plasma’s KCM page stack emitted a temporary scene-placement warning while creating the initial Monitoring page. The native smoke script retains that line in the log and checks for other Horizon QML diagnostics. See the [upstream Kirigami report](https://bugs.kde.org/show_bug.cgi?id=501674).
 

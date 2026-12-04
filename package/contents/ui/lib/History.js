@@ -36,7 +36,11 @@ function prune(samples, cutoff) {
         samples.splice(0, discard);
 }
 
-function at(samples, time) {
+function canHold(sample, time) {
+    return sample?.value != null && time > sample.time && time - sample.time <= sample.cadence;
+}
+
+function at(samples, time, holdLatest = false) {
     let lo = 0;
     let hi = samples.length;
     while (lo < hi) {
@@ -49,6 +53,8 @@ function at(samples, time) {
     const before = samples[lo - 1];
     const after = samples[lo];
     if (before?.value != null && before.time === time)
+        return before.value;
+    if (holdLatest && !after && canHold(before, time))
         return before.value;
     if (before?.value == null || after?.value == null || after.time - before.time > before.cadence)
         return null;

@@ -61,10 +61,12 @@ Item {
                     required property GpuState modelData
                     readonly property var appearance: modelData.appearance ?? {}
                     readonly property color ink: appearance.color ? Qt.color(appearance.color) : root.style.foreground
+                    readonly property color infill: appearance.infillColor ? Qt.color(appearance.infillColor) : ink
                     readonly property bool lower: appearance.horizon === 1
                     readonly property string horizonText: lower ? qsTr("Lower") : qsTr("Upper")
                     readonly property bool historical: root.inspectionTime >= 0
-                    readonly property var inspected: historical ? History.at(modelData.history, root.inspectionTime) : null
+                    readonly property var inspected: historical
+                        ? History.at(modelData.history, root.inspectionTime, modelData.status === "live") : null
                     readonly property string valueText: {
                         if (historical)
                             return inspected === null ? "—" : qsTr("%1%").arg(Math.round(inspected));
@@ -108,7 +110,7 @@ Item {
                             implicitWidth: Math.max(15, root.style.legendSize + (entry.width >= 165 ? 7 : 4))
                             implicitHeight: implicitWidth
                             radius: 3
-                            color: Qt.alpha(entry.ink, root.style.fillOpacity * (entry.appearance.opacity ?? 1))
+                            color: Qt.alpha(entry.infill, root.style.fillOpacity)
                             border.color: entry.ink
                             opacity: entry.modelData.status === "removed" ? 0.45 : 1
                             Text {

@@ -31,7 +31,7 @@
             <default>#f7f7f7</default>
         </entry>
         <entry name="backgroundOpacity" type="Int">
-            <default>100</default>
+            <default>50</default>
             <min>0</min>
             <max>100</max>
         </entry>

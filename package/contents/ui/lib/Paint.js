@@ -16,7 +16,7 @@ function draw(ctx, area, devices, end, duration, style) {
         if (!appearance)
             continue;
         const horizon = appearance.horizon;
-        const segments = Geometry.segments(device.history, end, duration, area, horizon);
+        const segments = Geometry.segments(device.history, end, duration, area, horizon, device.status === "live");
         if (!segments.length)
             continue;
         ++counts[horizon];
@@ -28,10 +28,11 @@ function draw(ctx, area, devices, end, duration, style) {
     ctx.rect(area.x, area.top, area.right - area.x, area.bottom - area.top);
     ctx.clip();
     for (const layer of layers) {
-        const opacity = style.fillOpacity * layer.appearance.opacity / Math.sqrt(counts[layer.horizon]);
+        const opacity = style.fillOpacity / Math.sqrt(counts[layer.horizon]);
         if (opacity <= 0)
             continue;
-        const baseline = layer.horizon === 0 ? area.upper : area.lower;
+        const upper = layer.horizon === 0;
+        const baseline = upper ? area.upper : area.lower;
         ctx.beginPath();
         for (const segment of layer.segments) {
             if (segment.length < 2)
@@ -44,8 +45,12 @@ function draw(ctx, area, devices, end, duration, style) {
             ctx.lineTo(last.x, baseline);
             ctx.closePath();
         }
+        const gradient = ctx.createLinearGradient(0, upper ? area.top : area.bottom, 0, baseline);
+        const ink = Qt.color(layer.appearance.infillColor);
+        gradient.addColorStop(0, ink);
+        gradient.addColorStop(1, Qt.alpha(ink, 0));
+        ctx.fillStyle = gradient;
         ctx.globalAlpha = opacity;
-        ctx.fillStyle = layer.appearance.color;
         ctx.fill();
     }
     ctx.globalAlpha = 1;

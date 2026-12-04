@@ -3,7 +3,7 @@ import QtQuick
 QtObject {
     property color foreground: "#222222"
     property color background: "#f7f7f7"
-    property real backgroundOpacity: 1
+    property real backgroundOpacity: 0.5
     property bool showBorder: true
     property real borderWidth: 1
     property real waveWidth: 1.3

@@ -25,6 +25,7 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.layoutMargin
+        anchors.rightMargin: 0
         spacing: 2
         Text {
             visible: root.simulation
@@ -61,6 +62,7 @@ Item {
         GpuLegend {
             objectName: "legend"
             Layout.fillWidth: true
+            Layout.rightMargin: root.layoutMargin
             Layout.preferredHeight: topInset + Math.min(wantedHeight, root.height < 155 ? rowHeight
                                                         : Math.max(rowHeight, Math.floor(root.height * 0.32 / rowHeight) * rowHeight))
             visible: root.store.devices.length > 0

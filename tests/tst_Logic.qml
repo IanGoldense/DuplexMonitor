@@ -55,15 +55,19 @@ TestCase {
         compare(Preferences.assign(expanded.slice().reverse(), first), many);
         const upper = Preferences.appearance("z", many.z, {}, false);
         const lower = Preferences.appearance("a", many.a, {}, false);
-        verify(Preferences.color(upper.color));
-        verify(Preferences.color(lower.color));
-        verify(upper.color !== lower.color);
+        compare(upper.color, "#397ec0");
+        compare(lower.color, "#c36734");
+        compare(upper.infillColor, upper.color);
+        compare(lower.infillColor, lower.color);
         compare(Preferences.appearance("a", many.a, { a: { color: "invalid" } }, true).color, lower.color);
         compare(Preferences.appearance("a", many.a, { a: { color: "" } }, false), lower);
         const custom = Preferences.appearance("a", many.a, {
-            a: { name: " First ", horizon: 0, pattern: 4, color: "#234567", outline: 2, opacity: 55 }
+            a: { name: " First ", horizon: 0, pattern: 4, color: "#234567", outline: 2, opacity: 55, infillColor: "#876543" }
         }, true);
-        compare(custom, { name: "First", horizon: 1, color: "#234567", outline: 2, opacity: 0.55 });
+        compare(custom, { name: "First", horizon: 1, color: "#234567", outline: 2, infillColor: "#876543" });
+        for (const infillColor of ["", "invalid"])
+            compare(Preferences.appearance("a", many.a, { a: { color: "#234567", infillColor } }, false).infillColor,
+                    "#234567");
     }
 
     function test_geometry_data() {
@@ -129,6 +133,26 @@ TestCase {
         for (const invalid of [null, undefined, "0", -2, 110, NaN, Infinity])
             verify(!History.valid(invalid));
         verify(History.valid(0));
+    }
+
+    function test_liveTail() {
+        const area = Geometry.plot(480, 240, 1, 8);
+        const samples = [];
+        History.append(samples, 1000, 55, 3000);
+
+        const live = Geometry.segments(samples, 2000, 10000, area, 0, true)[0];
+        compare(live.length, 2);
+        compare(live[1].x, area.right);
+        compare(live[1].y, live[0].y);
+        compare(History.at(samples, 2000, true), 55);
+        compare(History.at(samples, 2000), null);
+        compare(Geometry.segments(samples, 2000, 10000, area, 0)[0].length, 1);
+
+        compare(Geometry.segments(samples, 4001, 10000, area, 0, true)[0].length, 1);
+        compare(History.at(samples, 4001, true), null);
+        History.append(samples, 1500, null, 0);
+        compare(Geometry.segments(samples, 2000, 10000, area, 0, true)[0].length, 1);
+        compare(History.at(samples, 2000, true), null);
     }
 
     function test_simulation() {

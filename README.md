@@ -1,6 +1,6 @@
 # Horizon
 
-Horizon is a native KDE Plasma 6 desktop widget that plots each GPU exposed by KDE System Monitor. The graph uses two independently scaled 0–100% horizons on a shared rolling timeline. Each GPU has a color that connects its trace and translucent fill to its legend entry.
+Horizon is a native KDE Plasma 6 desktop widget that plots each GPU exposed by KDE System Monitor. The graph uses two independently scaled 0–100% horizons on a shared rolling timeline. The first two GPU traces default to blue and orange, and the widget background defaults to 50% opacity. Each legend swatch shows the GPU’s trace color and the color of its gradient, which fades to transparent toward the time axis.
 
 ![Horizon in simulation mode at 880 × 400 logical pixels](docs/previews/instrument-light.png)
 
@@ -20,7 +20,7 @@ After installation, open Plasma’s desktop edit mode, choose **Add Widgets**, a
 
 The x-axis labels show the age of the oldest edge, the midpoint when space allows, and **Now**. Hover over the graph to see the values at an earlier time. Hover over a legend entry to see the full name, horizon, availability, and device identity. Scroll the legend when the available height limits the number of visible rows.
 
-Right-click the widget and open **Configure Horizon → GPU Appearance** to pick a **Graph color** or enter its `#RRGGBB` value. Clear the field to return to the automatic color. Adjust the shared fill opacity under **Appearance** and the time window under **Monitoring**. To test simulation in Plasma, enable **Development → Use simulation**, choose a scenario and device count, and select **Apply**. The widget labels all simulated telemetry.
+Right-click the widget and open **Configure Horizon → GPU Appearance** to set **Line color** and **Infill color** with the picker or a `#RRGGBB` value. Clear the line color to use the automatic palette. Clear the infill color to match the line. Adjust the shared fill opacity under **Appearance** and the time window under **Monitoring**. To test simulation in Plasma, enable **Development → Use simulation**, choose a scenario and device count, and select **Apply**. The widget labels all simulated telemetry.
 
 ## Preview, test, and build
 
@@ -49,3 +49,7 @@ The tested KDE backend exposes numbered GPU paths and names without a serial num
 The provisional display name and package ID live in [package/metadata.json](package/metadata.json). The packaging script derives the archive filename from that ID and the version.
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the implementation and design choices. [TESTING.md](TESTING.md) records the executed checks, render measurements, and manual Plasma desktop checks.
+
+## License
+
+Horizon is licensed under the GNU General Public License, version 3 or later (`GPL-3.0-or-later`). [Full license text](LICENSE).

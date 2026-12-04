@@ -125,7 +125,7 @@ Item {
                 frame.history.ingest(end - 3000 + index * 1000, Simulation.packet(devices, data.scenario, index, 1000, {}));
             const graph = findChild(frame.widget, "graph");
             const legend = findChild(frame.widget, "legend");
-            tryVerify(() => graph.width > 190);
+            tryVerify(() => graph.mapToItem(frame.widget, graph.width, 0).x === frame.width);
             compare(frame.history.devices.length, data.gpus);
             verify(graph.height > 42);
             fuzzyCompare(graph.area.center, (graph.area.top + graph.area.bottom) / 2, 0.01);
@@ -139,7 +139,7 @@ Item {
             const existing = frame.history.devices[0]?.history;
             frame.width += 41;
             frame.height += 66;
-            tryCompare(graph, "width", frame.width - 2 * frame.widget.layoutMargin);
+            tryCompare(graph, "width", frame.width - frame.widget.layoutMargin);
             compare(frame.history.historyMs, 60000);
             compare(frame.history.devices[0]?.history, existing);
         }
@@ -149,15 +149,18 @@ Item {
             frame.style.showLabels = false;
             frame.style.showMajor = false;
             frame.style.showMinor = false;
+            frame.style.waveWidth = 2;
             frame.style.background = "white";
+            frame.style.backgroundOpacity = 1;
             frame.style.foreground = "black";
             const end = Date.now();
             frame.history.resetClock(end - 60000);
             frame.history.reconcile(Simulation.describe(2, 0, 0), end - 60000);
-            for (let i = 0; i <= 60; ++i) {
+            for (let i = 0; i <= 58; ++i) {
                 frame.history.ingest(end - 60000 + 1000 * i,
                                     [sample("sim:0", 55), sample("sim:1", 55)]);
             }
+            frame.history.advance(end);
             const graph = findChild(frame.widget, "graph");
             verify(waitForRendering(graph));
             const origin = graph.mapToItem(container, 0, 0);
@@ -170,9 +173,11 @@ Item {
             const lower = colorAt(pixels, 56, cx + 25);
             verify(upper.b > upper.r);
             verify(lower.r > lower.b);
+            verify(colorAt(pixels, 56, cx - 12).r > upper.r);
+            verify(colorAt(pixels, 56, cx + 12).b > lower.b);
             for (let x = 55; x < 65; ++x) {
-                compare(colorAt(pixels, x, cx - 24), upper);
-                compare(colorAt(pixels, x, cx + 24), lower);
+                compare(colorAt(pixels, x, cx - 25), upper);
+                compare(colorAt(pixels, x, cx + 25), lower);
             }
             const white = Qt.color("white");
             compare(colorAt(pixels, 56, Math.floor(graph.area.top + 8)), white);
@@ -180,14 +185,18 @@ Item {
             compare(colorAt(pixels, Math.floor(graph.area.right - 4), cx - 25), upper);
             compare(colorAt(pixels, Math.floor(graph.area.right - 4), cx + 25), lower);
             compare(colorAt(pixels, 57, cx - 4), white);
+            compare(colorAt(pixels, 57, cx + 4), white);
 
             const swatch = findChild(frame.widget, "legendSwatch:sim:0");
             compare(swatch.border.color, Qt.color(frame.history.byId["sim:0"].appearance.color));
-            frame.history.customizations = '{"sim:0":{"color":"#c03040","pattern":1}}';
+            frame.history.customizations = '{"sim:0":{"color":"#c03040","infillColor":"#308030","opacity":0}}';
             compare(swatch.border.color, Qt.color("#c03040"));
+            compare(swatch.color, Qt.alpha(Qt.color("#308030"), frame.style.fillOpacity));
             tryVerify(() => {
-                const recolored = colorAt(grabImage(container), 56, cx - 25);
-                return recolored.r > recolored.b;
+                const updated = grabImage(container);
+                const fill = colorAt(updated, 56, cx - 25);
+                const line = colorAt(updated, 56, Math.floor(graph.area.upper - graph.area.amplitude * 0.55));
+                return fill.g > fill.r && fill.g > fill.b && line.r > line.g && line.r > line.b;
             });
             compare(colorAt(grabImage(container), 56, cx + 25), lower);
         }

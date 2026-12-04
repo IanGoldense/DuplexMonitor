@@ -55,12 +55,12 @@ function appearance(id, automatic, overrides, swap) {
     const custom = overrides[id] ?? {};
     const horizon = custom.horizon === 0 || custom.horizon === 1
                   ? custom.horizon : automatic.horizon;
+    const lineColor = color(custom.color) ? custom.color : palette[automatic.slot % palette.length];
     return {
         name: typeof custom.name === "string" ? custom.name.trim() : "",
         horizon: swap ? 1 - horizon : horizon,
         outline: Number.isInteger(custom.outline) && outlines[custom.outline] ? custom.outline : 0,
-        color: color(custom.color) ? custom.color : palette[automatic.slot % palette.length],
-        opacity: Number.isFinite(custom.opacity) && custom.opacity >= 0
-               ? Math.min(100, custom.opacity) / 100 : 1
+        color: lineColor,
+        infillColor: color(custom.infillColor) ? custom.infillColor : lineColor
     };
 }

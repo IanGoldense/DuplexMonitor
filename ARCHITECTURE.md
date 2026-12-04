@@ -12,7 +12,7 @@
 | `package/contents/ui/GpuStore.qml`, `GpuState.qml`, `lib/History.js` | Per-GPU state and bounded history |
 | `package/contents/ui/lib/Preferences.js` | Automatic visual identity, supported styles, and per-device overrides |
 | `package/contents/ui/HorizonWidget.qml`, `HorizonGraph.qml`, `GpuLegend.qml` | Native Qt Quick layout, graph, inspection, and legend |
-| `package/contents/ui/GraphStyle.qml`, `lib/{Geometry,Paint}.js` | Visual defaults, geometry, clipping, and solid fills |
+| `package/contents/ui/GraphStyle.qml`, `lib/{Geometry,Paint}.js` | Visual defaults, geometry, clipping, and gradient fills |
 | `dev`, `tests`, `scripts`, `docs/previews` | Development runner, telemetry probe, automated tests, package tools, and screenshots |
 | `dist` | Installable archive |
 
@@ -28,15 +28,15 @@ The store keys each device by its provider-supplied ID. A persistent path is pre
 
 ## History and missing data
 
-Each entry records a common receipt timestamp, a percentage or null validity marker, and the gap threshold used for connection to the next sample. The renderer and cursor use that same threshold. A valid zero sits on the inner baseline. Unavailable readings are stored as gaps. When an active sensor stops updating, the store marks it stale after the configured timeout. The automatic timeout is three times the larger of requested interval and advertised cadence. A device with no utilization sensor starts unsupported. A newly subscribed sensor starts waiting and can become unavailable when it returns no reports.
+Each entry records a common receipt timestamp, a percentage or null validity marker, and the gap threshold used for connection to the next sample. The renderer and cursor also use that threshold to hold the last reading at the right edge between reports from a live sensor. A valid zero sits on the inner baseline. Unavailable readings are stored as gaps. When an active sensor stops updating, the store marks it stale after the configured timeout. The automatic timeout is three times the larger of requested interval and advertised cadence. A device with no utilization sensor starts unsupported. A newly subscribed sensor starts waiting and can become unavailable when it returns no reports.
 
 Removed devices retain their traces while valid points remain in the selected history window. A removed entry with no visible samples lingers for at least three seconds, then expires. Buffers discard expired samples and retain one predecessor where a segment can cross the left edge. The hard cap is 4,096 entries per GPU with a maximum history setting of 900 seconds. Increasing the range lets additional history accumulate from that point. The receipt clock is shared wall-clock time. A long pause leaves a gap, and a backwards clock correction resets the live history to preserve ordering. Older traces are never extended through suspend or missing minutes.
 
 ## Rendering and appearance
 
-The plotting rectangle is symmetric. Inner baselines sit on either side of the centered time axis, at an 8 logical-pixel half-clearance by default. Each horizon’s available amplitude is half the plotting height minus the clearance. A utilization of 100% reaches its outer edge. Both horizons represent positive percentages. The history window ends at the right edge of the plot. Time ticks map to the actual history range with density chosen from second-based intervals.
+The plotting rectangle is symmetric. Inner baselines sit on either side of the centered time axis, at an 8 logical-pixel half-clearance by default. Each horizon’s available amplitude is half the plotting height minus the clearance. A utilization of 100% reaches its outer edge. Both horizons represent positive percentages. The plot and history window end at the widget's right edge. Time ticks map to the actual history range with density chosen from second-based intervals.
 
-The renderer creates angular segments for each GPU, clips filled polygons and outlines to the plotting bounds, then draws the common axis, ticks, and border. Dense traces can retain the first, last, minimum, and maximum per logical horizontal pixel. The waveform and legend share a color from the automatic palette or the GPU's saved override. Canvas paints translucent fills before drawing all outlines and reduces fill opacity when multiple series share a horizon. The hover cursor and labels are Qt Quick items and can move without repainting Canvas. Numeric hover values follow the line segment only when valid bracketing readings exist.
+The renderer creates angular segments for each GPU, clips filled polygons and outlines to the plotting bounds, then draws the common axis, ticks, and border. Dense traces can retain the first, last, minimum, and maximum per logical horizontal pixel. Each trace uses the automatic palette or a saved line color. The infill follows the line color unless a separate color is set. Canvas paints each fill with a vertical gradient that fades to transparent at the horizon's inner baseline. It paints all fills before drawing the lines and reduces fill opacity when multiple series share a horizon. The hover cursor and labels are Qt Quick items and can move without repainting Canvas.
 
 Qt Quick Canvas draws the waveform polygons, clipping, and shared center axis in a single ordered pass. Canvas performance for the default scroll mode is recorded in [TESTING.md](TESTING.md). [Qt Quick Canvas](https://doc.qt.io/qt-6/qml-qtquick-canvas.html), [Qt Quick Context2D](https://doc.qt.io/qt-6/qml-qtquick-context2d.html)
 

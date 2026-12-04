@@ -1,4 +1,5 @@
 .pragma library
+.import "History.js" as History
 
 function plot(width, height, stroke, clearance) {
     const inset = Math.max(0.5, stroke / 2);
@@ -34,7 +35,7 @@ function ticks(duration, width) {
     return { minor: minor * 1000, major: major * 1000 };
 }
 
-function segments(samples, end, duration, area, horizon) {
+function segments(samples, end, duration, area, horizon, holdLatest = false) {
     const start = end - duration;
     const result = [];
     let points = [];
@@ -60,6 +61,12 @@ function segments(samples, end, duration, area, horizon) {
                           y: yForValue(sample.value, horizon, area) });
         }
         last = sample;
+    }
+    if (holdLatest && last === samples[samples.length - 1] && History.canHold(last, end)) {
+        const y = yForValue(last.value, horizon, area);
+        if (!points.length)
+            points.push({ x: area.x, y: y });
+        points.push({ x: area.right, y: y });
     }
     if (points.length)
         result.push(points);

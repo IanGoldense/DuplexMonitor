@@ -6,7 +6,7 @@ KCM.SimpleKCM {
     property bool cfg_followTheme: true
     property string cfg_foregroundColor: "#222222"
     property string cfg_backgroundColor: "#f7f7f7"
-    property int cfg_backgroundOpacity: 100
+    property int cfg_backgroundOpacity: 50
     property bool cfg_showBorder: true
     property int cfg_borderWidth: 10
     property int cfg_waveWidth: 13
