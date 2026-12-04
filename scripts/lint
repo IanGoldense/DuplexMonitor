@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+set -eu
+project=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+exec find "$project/package" "$project/dev" "$project/tests" \( -name '*.qml' -o -name '*.js' \) -exec "$project/scripts/qt-tool" qmllint {} +

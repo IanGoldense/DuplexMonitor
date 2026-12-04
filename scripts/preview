@@ -1,0 +1,7 @@
+#!/usr/bin/env sh
+set -eu
+project=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+if [ -n "${QML_RUNNER:-}" ]; then
+    exec "$QML_RUNNER" "$project/dev/Preview.qml" -- "$@"
+fi
+exec "$project/scripts/qt-tool" qml "$project/dev/Preview.qml" -- "$@"

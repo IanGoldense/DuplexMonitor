@@ -1,0 +1,27 @@
+#!/usr/bin/env sh
+set -eu
+tool=$1
+shift
+for query in qtpaths6 qtpaths-qt6 qtpaths; do
+    if command -v "$query" >/dev/null; then
+        bin=$("$query" --query QT_INSTALL_BINS 2>/dev/null || :)
+        if [ -n "$bin" ] && [ -x "$bin/$tool" ]; then
+            exec "$bin/$tool" "$@"
+        fi
+    fi
+done
+for query in qmake6 qmake-qt6; do
+    if command -v "$query" >/dev/null; then
+        bin=$("$query" -query QT_INSTALL_BINS 2>/dev/null || :)
+        if [ -n "$bin" ] && [ -x "$bin/$tool" ]; then
+            exec "$bin/$tool" "$@"
+        fi
+    fi
+done
+for name in "$tool-qt6" "${tool}6" "$tool"; do
+    if command -v "$name" >/dev/null; then
+        exec "$name" "$@"
+    fi
+done
+printf 'Could not find Qt 6 %s\n' "$tool" >&2
+exit 1

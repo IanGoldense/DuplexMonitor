@@ -1,0 +1,6 @@
+#!/usr/bin/env sh
+set -eu
+project=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+export QT_QPA_PLATFORM=${QT_QPA_PLATFORM:-offscreen}
+export QT_QUICK_BACKEND=${QT_QUICK_BACKEND:-software}
+exec "$project/scripts/qt-tool" qmltestrunner -input "$project/tests" "$@"

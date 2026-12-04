@@ -1,0 +1,126 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+    <kcfgfile name=""/>
+    <group name="Monitoring">
+        <entry name="historySeconds" type="Int">
+            <default>60</default>
+            <min>10</min>
+            <max>900</max>
+        </entry>
+        <entry name="samplingMs" type="Int">
+            <default>1000</default>
+            <min>250</min>
+            <max>10000</max>
+        </entry>
+        <entry name="staleSeconds" type="Int">
+            <default>0</default>
+            <min>0</min>
+            <max>120</max>
+        </entry>
+    </group>
+    <group name="Appearance">
+        <entry name="followTheme" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="foregroundColor" type="String">
+            <default>#222222</default>
+        </entry>
+        <entry name="backgroundColor" type="String">
+            <default>#f7f7f7</default>
+        </entry>
+        <entry name="backgroundOpacity" type="Int">
+            <default>100</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+        <entry name="showBorder" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="borderWidth" type="Int">
+            <default>10</default>
+            <min>5</min>
+            <max>40</max>
+        </entry>
+        <entry name="waveWidth" type="Int">
+            <default>13</default>
+            <min>5</min>
+            <max>40</max>
+        </entry>
+        <entry name="fillOpacity" type="Int">
+            <default>25</default>
+            <min>0</min>
+            <max>100</max>
+        </entry>
+        <entry name="axisWidth" type="Int">
+            <default>10</default>
+            <min>5</min>
+            <max>40</max>
+        </entry>
+        <entry name="clearance" type="Int">
+            <default>8</default>
+            <min>1</min>
+            <max>32</max>
+        </entry>
+        <entry name="showMajor" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showMinor" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showLabels" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="legendSize" type="Int">
+            <default>11</default>
+            <min>8</min>
+            <max>23</max>
+        </entry>
+        <entry name="fontFamily" type="String">
+            <default>monospace</default>
+        </entry>
+    </group>
+    <group name="Devices">
+        <entry name="gpuAppearance" type="String">
+            <default>{}</default>
+        </entry>
+        <entry name="swap" type="Bool">
+            <default>false</default>
+        </entry>
+    </group>
+    <group name="Performance">
+        <entry name="smooth" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="supplementary" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="reduced" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="framesPerSecond" type="Int">
+            <default>12</default>
+            <min>4</min>
+            <max>30</max>
+        </entry>
+    </group>
+    <group name="Development">
+        <entry name="simulation" type="Bool">
+            <default>false</default>
+        </entry>
+        <entry name="simulationCount" type="Int">
+            <default>2</default>
+            <min>0</min>
+            <max>32</max>
+        </entry>
+        <entry name="scenario" type="Int">
+            <default>0</default>
+            <min>0</min>
+            <max>15</max>
+        </entry>
+        <entry name="simulationControls" type="String">
+            <default>{}</default>
+        </entry>
+    </group>
+</kcfg>

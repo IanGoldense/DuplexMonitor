@@ -1,0 +1,70 @@
+#!/usr/bin/env sh
+set -eu
+project=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+metadata="$project/package/metadata.json"
+plugin=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["KPlugin"]["Id"])' "$metadata")
+version=$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["KPlugin"]["Version"])' "$metadata")
+archive="$project/dist/$plugin-$version.plasmoid"
+work=$(mktemp -d /tmp/horizon-plasma.XXXXXXXX)
+export XDG_CONFIG_HOME="$work/config"
+export XDG_DATA_HOME="$work/data"
+export XDG_CACHE_HOME="$work/cache"
+export XDG_STATE_HOME="$work/state"
+export XDG_RUNTIME_DIR="$work/runtime"
+mkdir -p "$XDG_CONFIG_HOME" "$XDG_DATA_HOME" "$XDG_CACHE_HOME" "$XDG_STATE_HOME" "$XDG_RUNTIME_DIR"
+chmod 700 "$XDG_RUNTIME_DIR"
+export QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software
+case "${1:-}" in
+    "") wayland=false ;;
+    --wayland) wayland=true ;;
+    *) printf "Usage: %s [--wayland]\n" "$0" >&2; exit 1 ;;
+esac
+export QT_FORCE_STDERR_LOGGING=1 QT_LOGGING_RULES="qml.debug=true;qml.info=true"
+printf 'Isolated test directory %s\n' "$work"
+exec dbus-run-session -- sh -eu -c '
+    project=$1
+    archive=$2
+    plugin=$3
+    if [ "$4" = true ]; then
+        kwin_wayland --virtual --socket horizon-test --no-lockscreen > "$XDG_STATE_HOME/kwin.log" 2>&1 &
+        compositor=$!
+        trap "kill $compositor 2>/dev/null || :" EXIT
+        for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            [ ! -S "$XDG_RUNTIME_DIR/horizon-test" ] || break
+            kill -0 "$compositor" 2>/dev/null || break
+            sleep 0.2
+        done
+        if [ ! -S "$XDG_RUNTIME_DIR/horizon-test" ]; then
+            cat "$XDG_STATE_HOME/kwin.log"
+            exit 1
+        fi
+        export QT_QPA_PLATFORM=wayland WAYLAND_DISPLAY=horizon-test
+    fi
+    kpackagetool6 --type Plasma/Applet --install "$archive"
+    kpackagetool6 --type Plasma/Applet --show "$plugin"
+    kpackagetool6 --type Plasma/Applet --upgrade "$archive"
+    timeout 8 plasmawindowed "$plugin" > "$XDG_STATE_HOME/plasma-windowed.log" 2>&1 &
+    window=$!
+    sleep 2
+    if timeout 3 plasmawindowed --config; then
+        printf "Sent the native configuration request to Plasma Windowed\n"
+    fi
+    if wait "$window"; then
+        printf "Plasma Windowed exited normally\n"
+    else
+        status=$?
+        if [ "$status" -ne 124 ]; then
+            exit "$status"
+        fi
+        printf "Plasma Windowed stayed active for the smoke-test interval\n"
+    fi
+    cat "$XDG_STATE_HOME/plasma-windowed.log"
+    if grep -F "file://$XDG_DATA_HOME/plasma/plasmoids/$plugin/" "$XDG_STATE_HOME/plasma-windowed.log" |
+        grep -vF "Created graphical object was not placed in the graphics scene."; then
+        printf "Horizon reported a QML diagnostic during the native smoke test
+" >&2
+        exit 1
+    fi
+    kpackagetool6 --type Plasma/Applet --remove "$plugin"
+    "$project/scripts/qt-tool" qml "$project/dev/LiveProbe.qml"
+' horizon "$project" "$archive" "$plugin" "$wayland"

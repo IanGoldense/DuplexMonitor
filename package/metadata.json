@@ -1,0 +1,13 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "KPlugin": {
+        "Id": "org.horizon.gpumonitor",
+        "Name": "Horizon",
+        "Description": "Mirrored utilization history for every GPU exposed by KDE System Monitor",
+        "Icon": "utilities-system-monitor",
+        "Category": "System Information",
+        "Version": "0.1.0",
+        "License": "GPL-3.0-or-later"
+    },
+    "X-Plasma-API-Minimum-Version": "6.0"
+}

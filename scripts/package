@@ -1,0 +1,32 @@
+#!/usr/bin/env sh
+set -eu
+project=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
+exec python3 - "$project" <<'PY'
+import json
+from pathlib import Path
+import sys
+from xml.etree import ElementTree
+from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
+
+project = Path(sys.argv[1])
+source = project / "package"
+metadata = json.loads((source / "metadata.json").read_text())
+ElementTree.parse(source / "contents/config/main.xml")
+if metadata["KPackageStructure"] != "Plasma/Applet" or not (source / "contents/ui/main.qml").is_file():
+    raise ValueError("Invalid Plasma applet layout")
+
+plugin = metadata["KPlugin"]
+destination = project / "dist" / f'{plugin["Id"]}-{plugin["Version"]}.plasmoid'
+destination.parent.mkdir(exist_ok=True)
+staging = destination.with_suffix(".tmp")
+files = [source / "metadata.json", source / "LICENSE"]
+files.extend(path for path in (source / "contents").rglob("*") if path.is_file())
+with ZipFile(staging, "w", ZIP_DEFLATED) as archive:
+    for path in sorted(files):
+        entry = ZipInfo(path.relative_to(source).as_posix(), date_time=(2026, 1, 1, 0, 0, 0))
+        entry.external_attr = 0o100644 << 16
+        entry.compress_type = ZIP_DEFLATED
+        archive.writestr(entry, path.read_bytes())
+staging.replace(destination)
+print(destination)
+PY
