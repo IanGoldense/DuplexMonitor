@@ -8,10 +8,12 @@ Item {
     required property GpuStore store
     required property GraphStyle style
     property bool showProcesses: true
+    property var processMetrics: ["usage"]
     property bool simulation: false
     property bool freeze: false
     readonly property real layoutMargin: width < 300 && height < 160 ? 5 : style.margin
     signal graphRendered(real elapsed)
+    signal processMetricsEdited(var metrics)
 
     implicitWidth: style.preferredWidth
     implicitHeight: style.preferredHeight
@@ -84,6 +86,10 @@ Item {
         anchors.bottom: parent.bottom
         anchors.margins: root.layoutMargin
         width: Math.min(240, Math.round(root.width * 0.38))
-        sourceComponent: ProcessSidebar { style: root.style }
+        sourceComponent: ProcessSidebar {
+            style: root.style
+            enabledMetrics: root.processMetrics
+            onMetricsEdited: next => root.processMetricsEdited(next)
+        }
     }
 }

@@ -76,6 +76,8 @@ PlasmoidItem {
         store: history
         style: appearance
         showProcesses: root.settings.showProcesses
+        processMetrics: root.settings.processMetrics
         simulation: root.settings.simulation
+        onProcessMetricsEdited: next => root.settings.processMetrics = next
     }
 }

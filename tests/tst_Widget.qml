@@ -37,6 +37,7 @@ Item {
                 anchors.fill: parent
                 simulation: true
                 freeze: true
+                onProcessMetricsEdited: next => monitor.processMetrics = next
             }
         }
     }
@@ -155,21 +156,55 @@ Item {
             verify(sidebar.item);
             tryCompare(sidebar.item, "observing", true);
             tryVerify(() => graph.mapToItem(widget, graph.width, 0).x < sidebar.x);
-            const picker = findChild(sidebar, "processMetric");
-            tryCompare(picker, "currentText", "CPU");
-            picker.currentIndex = 1;
-            compare(sidebar.item.metric.attribute, "vmRSS");
             frame.width = 420;
             tryCompare(sidebar, "visible", false);
             tryCompare(sidebar.item, "observing", false);
             tryCompare(graph, "width", frame.width - widget.layoutMargin);
             frame.width = 480;
             tryCompare(sidebar, "visible", true);
-            compare(picker.currentText, "RAM");
+            tryVerify(() => findChild(sidebar, "processSection:usage")?.visible);
             widget.showProcesses = false;
             tryCompare(sidebar, "visible", false);
             tryCompare(sidebar, "item", null);
             tryCompare(graph, "width", frame.width - widget.layoutMargin);
+        }
+
+        function test_processMetricChecklist() {
+            const frame = createTemporaryObject(fixture, container, { width: 480, height: 240 });
+            frame.widget.simulation = false;
+            const sidebar = findChild(frame.widget, "processSidebar").item;
+            const button = findChild(sidebar, "processMetric");
+            const popup = findChild(sidebar, "processMetricPopup");
+            mouseClick(button);
+            tryCompare(popup, "opened", true);
+            const cpu = findChild(popup.contentItem, "processMetric:usage");
+            const ram = findChild(popup.contentItem, "processMetric:vmRSS");
+            verify(cpu && ram);
+            compare(cpu.checked, true);
+            compare(ram.checked, false);
+            mouseClick(ram);
+            compare(frame.widget.processMetrics, ["usage", "vmRSS"]);
+            verify(popup.opened);
+            tryVerify(() => findChild(sidebar, "processSection:usage")?.visible);
+            tryVerify(() => findChild(sidebar, "processSection:vmRSS")?.visible);
+            const gpu = findChild(popup.contentItem, "processMetric:gpu_usage");
+            if (gpu) {
+                mouseClick(gpu);
+                compare(frame.widget.processMetrics, ["usage", "vmRSS", "gpu_usage"]);
+                tryVerify(() => findChild(sidebar, "processSection:gpu_usage")?.visible);
+                mouseClick(gpu);
+                compare(frame.widget.processMetrics, ["usage", "vmRSS"]);
+            }
+            mouseClick(cpu);
+            compare(frame.widget.processMetrics, ["vmRSS"]);
+            tryCompare(findChild(sidebar, "processList"), "visible", true);
+            tryVerify(() => !findChild(sidebar, "processSection:usage"));
+            mouseClick(ram);
+            compare(frame.widget.processMetrics, []);
+            tryCompare(findChild(sidebar, "processList"), "visible", false);
+            tryCompare(sidebar, "observing", false);
+            keyClick(Qt.Key_Escape);
+            tryCompare(popup, "opened", false);
         }
 
         function test_processUsageBars() {
@@ -177,18 +212,18 @@ Item {
             frame.widget.simulation = false;
             const sidebar = findChild(frame.widget, "processSidebar").item;
             verify(waitForRendering(sidebar));
-            sidebar.entries = [
+            sidebar.rankings = { usage: [
                 { name: "worker", pid: 1, usage: "140%", share: 1.4 },
                 { name: "editor", pid: 2, usage: "50%", share: 0.5 },
                 { name: "logger", pid: 3, usage: "0.2%", share: 0.002 },
                 { name: "service", pid: 4, usage: "—", share: null }
-            ];
-            const list = findChild(sidebar, "processList");
-            tryVerify(() => list.itemAtIndex(3) !== null);
-            const saturated = findChild(list.itemAtIndex(0), "processUsageBar");
-            const half = findChild(list.itemAtIndex(1), "processUsageBar");
-            const small = findChild(list.itemAtIndex(2), "processUsageBar");
-            const unknown = findChild(list.itemAtIndex(3), "processUsageBar");
+            ] };
+            const section = findChild(sidebar, "processSection:usage");
+            tryVerify(() => findChild(section, "processRow:3") !== null);
+            const saturated = findChild(findChild(section, "processRow:0"), "processUsageBar");
+            const half = findChild(findChild(section, "processRow:1"), "processUsageBar");
+            const small = findChild(findChild(section, "processRow:2"), "processUsageBar");
+            const unknown = findChild(findChild(section, "processRow:3"), "processUsageBar");
             verify(saturated.parent.width > 0);
             compare(saturated.width, saturated.parent.width);
             compare(half.width, half.parent.width / 2);

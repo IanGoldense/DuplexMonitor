@@ -22,6 +22,9 @@
         <entry name="showProcesses" type="Bool">
             <default>true</default>
         </entry>
+        <entry name="processMetrics" type="StringList">
+            <default>usage</default>
+        </entry>
     </group>
     <group name="Appearance">
         <entry name="followTheme" type="Bool">
