@@ -12,6 +12,7 @@
 | `package/contents/ui/GpuStore.qml`, `GpuState.qml`, `lib/History.js` | Per-GPU state and bounded history |
 | `package/contents/ui/lib/Preferences.js` | Automatic visual identity, supported styles, and per-device overrides |
 | `package/contents/ui/HorizonWidget.qml`, `HorizonGraph.qml`, `GpuLegend.qml` | Native Qt Quick layout, graph, inspection, and legend |
+| `package/contents/ui/ProcessSidebar.qml` | Per-resource process rankings, usage bars, and resource selection |
 | `package/contents/ui/GraphStyle.qml`, `lib/{Geometry,Paint}.js` | Visual defaults, geometry, clipping, and gradient fills |
 | `dev`, `tests`, `scripts`, `docs/previews` | Development runner, telemetry probe, automated tests, package tools, and screenshots |
 | `dist` | Installable archive |
@@ -34,10 +35,16 @@ Removed devices retain their traces while valid points remain in the selected hi
 
 ## Rendering and appearance
 
-The plotting rectangle is symmetric. Inner baselines sit on either side of the centered time axis, at an 8 logical-pixel half-clearance by default. Each horizon’s available amplitude is half the plotting height minus the clearance. A utilization of 100% reaches its outer edge. Both horizons represent positive percentages. The plot and history window end at the widget's right edge. Time ticks map to the actual history range with density chosen from second-based intervals.
+The plotting rectangle is symmetric. Inner baselines sit on either side of the centered time axis, at an 8 logical-pixel half-clearance by default. Each horizon’s available amplitude is half the plotting height minus the clearance. A utilization of 100% reaches its outer edge. Both horizons represent positive percentages. The plot and history window end at the right edge of the graph area. The Processes sidebar takes up space to its right when visible. Time ticks map to the actual history range with density chosen from second-based intervals.
 
 The renderer creates angular segments for each GPU, clips filled polygons and outlines to the plotting bounds, then draws the common axis, ticks, and border. Dense traces can retain the first, last, minimum, and maximum per logical horizontal pixel. Each trace uses the automatic palette or a saved line color. The infill follows the line color unless a separate color is set. Canvas paints each fill with a vertical gradient that fades to transparent at the horizon's inner baseline. It paints all fills before drawing the lines and reduces fill opacity when multiple series share a horizon. The hover cursor and labels are Qt Quick items and can move without repainting Canvas.
 
 Qt Quick Canvas draws the waveform polygons, clipping, and shared center axis in a single ordered pass. Canvas performance for the default scroll mode is recorded in [TESTING.md](TESTING.md). [Qt Quick Canvas](https://doc.qt.io/qt-6/qml-qtquick-canvas.html), [Qt Quick Context2D](https://doc.qt.io/qt-6/qml-qtquick-context2d.html)
 
 The applet uses theme foreground and background by default, with thin waveform outlines and a system monospace font. At 480 × 240 logical pixels it fits two legend columns. At small dimensions it limits the legend to a scrollable row and elides long GPU names. Time labels align to the history bounds, and the midpoint appears when its text fits between the two endpoint labels. Scrolling advances on telemetry and clock ticks by default. Optional smooth scrolling uses a capped timer while visible. Hiding the widget suspends graph repaint requests while retaining data collection.
+
+## Processes sidebar
+
+In live mode, `HorizonWidget` loads the sidebar when **Show top processes** is enabled and shows it at widths of at least 440 logical pixels. `ProcessSidebar` uses libksysguard’s flat `ProcessDataModel`. The **Resources** checklist exposes the available attributes for CPU (`usage`), RAM (`vmRSS`), and GPU (`gpu_usage`). The applet persists checked attributes per widget in the `processMetrics` KConfig string list, which defaults to CPU.
+
+The sidebar enables the model and refreshes its rankings every two seconds while it and its window are visible and at least one available resource is selected. Each ranking uses positive numeric readings, sorts them by usage, and keeps the first eight rows. The bars use the model’s total RAM for memory and 100% for CPU and GPU. Bar width is capped at the available space. Row labels use the model’s formatted readings, which preserve CPU usage above 100%.

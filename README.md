@@ -1,8 +1,12 @@
 # Horizon
 
-Horizon is a native KDE Plasma 6 desktop widget that plots each GPU exposed by KDE System Monitor. The graph uses two independently scaled 0–100% horizons on a shared rolling timeline. The first two GPU traces default to blue and orange, and the widget background defaults to 50% opacity. Each legend swatch shows the GPU’s trace color and the color of its gradient, which fades to transparent toward the time axis.
+Horizon is a native KDE Plasma 6 desktop widget that plots utilization for each GPU exposed by KDE System Monitor and can show the top processes alongside the graph.
 
-![Horizon in simulation mode at 880 × 400 logical pixels](docs/previews/instrument-light.png)
+![Horizon in a dark theme with blue and orange GPU traces and ranked CPU and RAM processes](docs/previews/processes-dark.png)
+
+*Horizon’s live layout at 880 × 360 logical pixels, with sample GPU and process readings and both CPU and RAM selected.*
+
+The graph uses two independently scaled 0–100% horizons on a shared rolling timeline. The first two traces default to blue and orange, and the widget background defaults to 50% opacity. Each legend swatch shows the trace and infill colors. The infill fades toward the time axis.
 
 ## Install and use
 
@@ -22,7 +26,9 @@ After upgrading a widget already on the desktop, run `systemctl --user restart p
 
 The x-axis labels show the age of the oldest edge, the midpoint when space allows, and **Now**. Hover over the graph to see the values at an earlier time. Hover over a legend entry to see the full name, horizon, availability, and device identity. Scroll the legend when the available height limits the number of visible rows.
 
-Use the **Resources** dropdown in the **Processes** sidebar to check CPU, RAM, and GPU when KDE exposes it. Each checked resource gets a section with up to eight ranked processes. Scroll the sidebar to see more rows. Horizon saves the selection for each widget. A full bar represents one logical CPU, all physical RAM, or 100% GPU usage. CPU readings above 100% keep their numeric value. Hover over a row to see its PID and, in the RAM section, its percentage of total RAM. The sidebar appears in live mode at widths of at least 440 logical pixels. To hide it, turn off **Show top processes** under **Configure Horizon → Monitoring**.
+The **Processes** sidebar appears in live mode at widths of at least 440 logical pixels. CPU is selected by default. Use the **Resources** checkboxes to choose which rankings to show. The checklist offers CPU and RAM, plus GPU when KDE exposes per-process GPU usage. Each selected resource gets a section with up to eight ranked processes. Horizon saves the selection for each widget. Scroll the sidebar to see more rows. [Resources checklist preview](docs/previews/resources-dark.png)
+
+A full bar represents one logical CPU, all physical RAM, or 100% GPU usage. CPU readings above 100% keep their numeric value. Hover over a row to see its PID and, in the RAM section, its percentage of total RAM. To hide the sidebar, turn off **Show top processes** under **Configure Horizon → Monitoring**.
 
 Right-click the widget and open **Configure Horizon → GPU Appearance** to set **Line color** and **Infill color** with the picker or a `#RRGGBB` value. Clear the line color to use the automatic palette. Clear the infill color to match the line. Adjust the shared fill opacity under **Appearance** and the time window under **Monitoring**. To test simulation in Plasma, enable **Development → Use simulation**, choose a scenario and device count, and select **Apply**. The widget labels all simulated telemetry.
 
@@ -50,7 +56,7 @@ KSystemStats determines which GPUs and utilization sensors are available. A list
 
 The tested KDE backend exposes numbered GPU paths and names without a serial number or integrated/discrete classification. Horizon uses the path plus a name fingerprint when available and uses deterministic ordering for the default horizons. Renumbering identical GPUs or reinstalling under a different locale may require reapplying a per-GPU override. Use **GPU Appearance** to manually assign horizons or quickly swap them on a two-GPU system.
 
-The provisional display name and package ID live in [package/metadata.json](package/metadata.json). The packaging script derives the archive filename from that ID and the version.
+The packaging script derives the archive filename from the package ID and version. [Package metadata](package/metadata.json)
 
 See [ARCHITECTURE.md](ARCHITECTURE.md) for the implementation and design choices. [TESTING.md](TESTING.md) records the executed checks, render measurements, and manual Plasma desktop checks.
 

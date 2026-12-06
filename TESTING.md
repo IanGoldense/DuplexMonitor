@@ -6,12 +6,13 @@ Development host was CachyOS Linux with Plasma, KSystemStats, and libksysguard 6
 
 | Check | Result |
 | --- | --- |
-| Qt Quick Test with the offscreen software backend, at 1×, 1.25×, and 2× | 27 passes, zero failures at each scale |
+| Qt Quick Test with the offscreen software backend, at 1×, 1.25×, and 2× | 30 passes, zero failures at each scale |
 | Qt 6 `qmllint` on package, development files, and tests | Clean |
 | Asset archive and native package commands | Built and installed, inspected, upgraded, and removed via `kpackagetool6` with isolated XDG directories |
 | Plasma Windowed | Loaded the installed archive offscreen and in a private KWin Wayland compositor. The KCM pages were exercised separately with Qt Quick Test. |
 | Live KSystemStats | Two devices supplied valid usage readings on independent sensor paths. In the two-provider probe, both sensors continued reporting to the remaining provider after the peer was removed. |
-| Visual review | Inspected light, dark overlap, and compact screenshots. The Qt tests check both gradient directions, independent line and infill colors, the center gap, right-edge layout, live traces between reports, legend order, and time labels at different history lengths. |
+| Widget tests | Check both gradient directions, independent line and infill colors, the center gap, right-edge layout, live traces between reports, legend order, and time labels at different history lengths. The process cases exercise responsive visibility, checkbox selection, and usage bar sizing. |
+| Visual review | Inspected the Processes sidebar and Resources checklist alongside the light, overlap, and compact graph layouts. |
 
 Plasma’s KCM page stack emitted a temporary scene-placement warning while creating the initial Monitoring page. The native smoke script retains that line in the log and checks for other Horizon QML diagnostics. See the [upstream Kirigami report](https://bugs.kde.org/show_bug.cgi?id=501674).
 
@@ -31,9 +32,14 @@ The integrated check uses a private D-Bus session and temporary XDG directories.
 
 | Capture | Scenario |
 | --- | --- |
+| [Dark, with Processes](docs/previews/processes-dark.png) | 880 × 360 logical pixels, two GPU traces and CPU and RAM rankings |
+| [Resources checklist](docs/previews/resources-dark.png) | Same layout with CPU and RAM checked and GPU available |
 | [Light, wide](docs/previews/instrument-light.png) | 880 × 400 logical pixels, two color-coded horizons |
 | [Dark, narrow](docs/previews/overlap-dark.png) | 260 × 500 logical pixels at 1.25× scaling, six overlapping series |
 | [Compact](docs/previews/compact-gaps.png) | 240 × 120 logical pixels, four GPUs, missing and unsupported telemetry, scrollable legend |
+| [Package screenshot](package/contents/screenshot.png) | 256 × 192 logical pixels, two GPU traces in the compact dark layout |
+
+The dark Processes and checklist captures use the applet’s QML components in their live layout with seeded GPU traces and sample process rows. The package screenshot also uses seeded GPU traces. Use `scripts/preview` to capture graph scenarios in simulation mode, which hides the sidebar.
 
 ```sh
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software scripts/preview \
@@ -44,7 +50,7 @@ Use `--scenario` with the zero-based index of the preview dropdown. **Instrument
 
 ## Rendering measurements
 
-The standalone simulator was profiled before the solid-fill redesign using Qt Quick’s offscreen software backend with full 60-second traces. Canvas timings cover the individual paint handler and use millisecond-resolution timestamps. Approximate process CPU is user plus system time divided by wall time, as a percentage of one logical core. The CPU figure includes the runner and Qt Quick window rendering.
+These standalone simulator measurements predate gradient fills and the Processes sidebar. They use Qt Quick’s offscreen software backend with full 60-second traces. Canvas timings cover the individual paint handler and use millisecond-resolution timestamps. Approximate process CPU is user plus system time divided by wall time, as a percentage of one logical core. The CPU figure includes the runner and Qt Quick window rendering.
 
 | Preview | Paints in 10 seconds | Mean Canvas time | Maximum | Process CPU |
 | --- | --- | --- | --- | --- |
@@ -63,6 +69,7 @@ QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software QT_FORCE_STDERR_LOGGING=1 \
 
 - Add Horizon from Plasma’s widget picker, resize it in desktop edit mode, and confirm the minimum and preferred sizes on your wallpaper and scale factor. Check the legend scrollbar with more than four simulated GPUs and a narrow size.
 - In the native dialog, apply a color, sampling interval, and per-GPU display name. Close and reopen the settings and verify they survive a normal session restart. Use Apply and Cancel on multiple pages to check the installed shell’s config behavior.
+- In a wide live widget, use **Resources** to check CPU and RAM, and GPU if available. Confirm the rankings update and the selection survives a session restart.
 - Add two widgets to the desktop and apply different appearances and data sources. Remove one and confirm the other keeps collecting. The live probe exercises two native providers in a single QML process, but interactive shell placement is separate.
 - Change the active Plasma theme while both widgets are open. Inspect foreground contrast, swatches, and label legibility at the compositor’s fractional scale.
 - Compare live readings with the corresponding per-device **Usage** sensors in KDE System Monitor under normal use. Actual hardware hotplug and suspend/resume require applicable hardware. Simulation and synthetic-clock tests cover the widget’s transition behavior.
