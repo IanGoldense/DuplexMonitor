@@ -75,6 +75,7 @@ PlasmoidItem {
     fullRepresentation: HorizonWidget {
         store: history
         style: appearance
+        showProcesses: root.settings.showProcesses
         simulation: root.settings.simulation
     }
 }

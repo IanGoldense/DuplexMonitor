@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import QtQuick.Layouts
 
@@ -5,6 +7,7 @@ Item {
     id: root
     required property GpuStore store
     required property GraphStyle style
+    property bool showProcesses: true
     property bool simulation: false
     property bool freeze: false
     readonly property real layoutMargin: width < 300 && height < 160 ? 5 : style.margin
@@ -25,7 +28,7 @@ Item {
     ColumnLayout {
         anchors.fill: parent
         anchors.margins: root.layoutMargin
-        anchors.rightMargin: 0
+        anchors.rightMargin: processSidebar.visible ? processSidebar.width + 2 * root.layoutMargin : 0
         spacing: 2
         Text {
             visible: root.simulation
@@ -70,5 +73,17 @@ Item {
             style: root.style
             inspectionTime: graph.inspectionTime
         }
+    }
+    Loader {
+        id: processSidebar
+        objectName: "processSidebar"
+        active: root.showProcesses && !root.simulation
+        visible: active && root.width >= 440
+        anchors.top: parent.top
+        anchors.right: parent.right
+        anchors.bottom: parent.bottom
+        anchors.margins: root.layoutMargin
+        width: Math.min(240, Math.round(root.width * 0.38))
+        sourceComponent: ProcessSidebar { style: root.style }
     }
 }

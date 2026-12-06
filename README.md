@@ -6,19 +6,23 @@ Horizon is a native KDE Plasma 6 desktop widget that plots each GPU exposed by K
 
 ## Install and use
 
-Horizon requires Plasma 6, Qt 6 Quick and Quick Controls, KDE Kirigami and KCMUtils, and the KSystemStats daemon with its GPU plugin. The libksysguard QML module must provide `org.kde.ksysguard.sensors`. Package names vary by distribution. A typical Plasma installation with System Monitor already has the runtime components. Horizon itself is QML and JavaScript and needs no compilation or Python runtime.
+Horizon requires Plasma 6, Qt 6 Quick and Quick Controls, KDE Kirigami and KCMUtils, and the KSystemStats daemon with its GPU plugin. The libksysguard QML modules must provide `org.kde.ksysguard.sensors` and `org.kde.ksysguard.process`. Package names vary by distribution. A typical Plasma installation with System Monitor already has the runtime components. Horizon itself is QML and JavaScript and needs no compilation or Python runtime.
 
-Use the [Horizon 0.1.0 package](dist/org.horizon.gpumonitor-0.1.0.plasmoid) and run the applicable command from the project directory as your normal user.
+Use the [Horizon 0.2.0 package](dist/org.horizon.gpumonitor-0.2.0.plasmoid) and run the applicable command from the project directory as your normal user.
 
 ```sh
-kpackagetool6 --type Plasma/Applet --install dist/org.horizon.gpumonitor-0.1.0.plasmoid
-kpackagetool6 --type Plasma/Applet --upgrade dist/org.horizon.gpumonitor-0.1.0.plasmoid
+kpackagetool6 --type Plasma/Applet --install dist/org.horizon.gpumonitor-0.2.0.plasmoid
+kpackagetool6 --type Plasma/Applet --upgrade dist/org.horizon.gpumonitor-0.2.0.plasmoid
 kpackagetool6 --type Plasma/Applet --remove org.horizon.gpumonitor
 ```
 
 After installation, open Plasma’s desktop edit mode, choose **Add Widgets**, and add **Horizon**. Use Plasma’s resize handles to change the width and height. The initial graph collects a 60-second window with a requested interval of 1 second. Real samples enter at the right edge of the time range and accumulate from startup.
 
+After upgrading a widget already on the desktop, run `systemctl --user restart plasma-plasmashell.service` to reload it.
+
 The x-axis labels show the age of the oldest edge, the midpoint when space allows, and **Now**. Hover over the graph to see the values at an earlier time. Hover over a legend entry to see the full name, horizon, availability, and device identity. Scroll the legend when the available height limits the number of visible rows.
+
+The **Processes** sidebar shows up to eight live processes ranked by CPU usage, resident RAM, or GPU usage when KDE exposes it. Each row has a bar behind the name and reading. A full bar represents one logical CPU, all physical RAM, or 100% GPU usage. CPU readings above 100% keep their numeric value. Use the dropdown to switch metrics and hover over a row to see its PID and, in RAM mode, its percentage of total RAM. The sidebar appears in live mode at widths of at least 440 logical pixels. To hide it, turn off **Show top processes** under **Configure Horizon → Monitoring**.
 
 Right-click the widget and open **Configure Horizon → GPU Appearance** to set **Line color** and **Infill color** with the picker or a `#RRGGBB` value. Clear the line color to use the automatic palette. Clear the infill color to match the line. Adjust the shared fill opacity under **Appearance** and the time window under **Monitoring**. To test simulation in Plasma, enable **Development → Use simulation**, choose a scenario and device count, and select **Apply**. The widget labels all simulated telemetry.
 

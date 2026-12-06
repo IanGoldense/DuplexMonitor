@@ -26,6 +26,10 @@ Item {
             tryCompare(history.item, "value", 60);
             history.edited(150);
             compare(monitor.cfg_historySeconds, 150);
+            const showProcesses = findChild(monitor, "showProcesses");
+            tryCompare(showProcesses.item, "checked", true);
+            showProcesses.item.click();
+            compare(monitor.cfg_showProcesses, false);
             const app = createTemporaryObject(appearance, root, dimensions);
             verify(app);
             tryCompare(findChild(app, "backgroundOpacity").item, "value", 50);

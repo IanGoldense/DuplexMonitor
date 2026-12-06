@@ -144,6 +144,59 @@ Item {
             compare(frame.history.devices[0]?.history, existing);
         }
 
+        function test_processSidebarLayout() {
+            const frame = createTemporaryObject(fixture, container, { width: 480, height: 240 });
+            const widget = frame.widget;
+            const graph = findChild(widget, "graph");
+            const sidebar = findChild(widget, "processSidebar");
+            verify(!sidebar.active);
+            widget.simulation = false;
+            tryCompare(sidebar, "visible", true);
+            verify(sidebar.item);
+            tryCompare(sidebar.item, "observing", true);
+            tryVerify(() => graph.mapToItem(widget, graph.width, 0).x < sidebar.x);
+            const picker = findChild(sidebar, "processMetric");
+            tryCompare(picker, "currentText", "CPU");
+            picker.currentIndex = 1;
+            compare(sidebar.item.metric.attribute, "vmRSS");
+            frame.width = 420;
+            tryCompare(sidebar, "visible", false);
+            tryCompare(sidebar.item, "observing", false);
+            tryCompare(graph, "width", frame.width - widget.layoutMargin);
+            frame.width = 480;
+            tryCompare(sidebar, "visible", true);
+            compare(picker.currentText, "RAM");
+            widget.showProcesses = false;
+            tryCompare(sidebar, "visible", false);
+            tryCompare(sidebar, "item", null);
+            tryCompare(graph, "width", frame.width - widget.layoutMargin);
+        }
+
+        function test_processUsageBars() {
+            const frame = createTemporaryObject(fixture, container, { width: 480, height: 240 });
+            frame.widget.simulation = false;
+            const sidebar = findChild(frame.widget, "processSidebar").item;
+            verify(waitForRendering(sidebar));
+            sidebar.entries = [
+                { name: "worker", pid: 1, usage: "140%", share: 1.4 },
+                { name: "editor", pid: 2, usage: "50%", share: 0.5 },
+                { name: "logger", pid: 3, usage: "0.2%", share: 0.002 },
+                { name: "service", pid: 4, usage: "—", share: null }
+            ];
+            const list = findChild(sidebar, "processList");
+            tryVerify(() => list.itemAtIndex(3) !== null);
+            const saturated = findChild(list.itemAtIndex(0), "processUsageBar");
+            const half = findChild(list.itemAtIndex(1), "processUsageBar");
+            const small = findChild(list.itemAtIndex(2), "processUsageBar");
+            const unknown = findChild(list.itemAtIndex(3), "processUsageBar");
+            verify(saturated.parent.width > 0);
+            compare(saturated.width, saturated.parent.width);
+            compare(half.width, half.parent.width / 2);
+            compare(small.width, 1);
+            compare(unknown.width, 0);
+            verify(!unknown.visible);
+        }
+
         function test_seriesColors() {
             const frame = createTemporaryObject(fixture, container, { width: 480, height: 240 });
             frame.style.showLabels = false;
