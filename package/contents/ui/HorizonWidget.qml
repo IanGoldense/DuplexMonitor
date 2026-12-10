@@ -87,6 +87,7 @@ Item {
         anchors.margins: root.layoutMargin
         width: Math.min(240, Math.round(root.width * 0.38))
         sourceComponent: ProcessSidebar {
+            store: root.store
             style: root.style
             enabledMetrics: root.processMetrics
             onMetricsEdited: next => root.processMetricsEdited(next)

@@ -213,9 +213,9 @@ Item {
             const sidebar = findChild(frame.widget, "processSidebar").item;
             verify(waitForRendering(sidebar));
             sidebar.rankings = { usage: [
-                { name: "worker", pid: 1, usage: "140%", share: 1.4 },
-                { name: "editor", pid: 2, usage: "50%", share: 0.5 },
-                { name: "logger", pid: 3, usage: "0.2%", share: 0.002 },
+                { name: "worker", pid: 1, usage: "140%", share: 1.4, gpuName: "Granite Ridge [Radeon 610M]" },
+                { name: "editor", pid: 2, usage: "50%", share: 0.5, gpuName: "AD103 [GeForce RTX 4080 SUPER]" },
+                { name: "logger", pid: 3, usage: "0.2%", share: 0.002, gpuName: "Granite Ridge [Radeon 610M]" },
                 { name: "service", pid: 4, usage: "—", share: null }
             ] };
             const section = findChild(sidebar, "processSection:usage");
@@ -230,6 +230,35 @@ Item {
             compare(small.width, 1);
             compare(unknown.width, 0);
             verify(!unknown.visible);
+            compare(saturated.parent.color, Qt.alpha(frame.style.foreground, 0.06));
+            compare(saturated.color, Qt.alpha(frame.style.foreground, 0.20));
+
+            const devices = Simulation.describe(2, 0, 0);
+            devices[0].name = "NVIDIA GeForce RTX 4080 SUPER";
+            devices[1].name = "Granite Ridge [Radeon 610M]";
+            const time = Date.now();
+            frame.history.reconcile(devices, time);
+            const discrete = findChild(frame.widget, "legendSwatch:sim:0");
+            const integrated = findChild(frame.widget, "legendSwatch:sim:1");
+            compare(saturated.parent.color, Qt.alpha(integrated.border.color, 0.12));
+            compare(half.parent.color, Qt.alpha(discrete.border.color, 0.12));
+            compare(small.parent.color, saturated.parent.color);
+            compare(saturated.color, Qt.alpha(integrated.border.color, 0.30));
+            compare(half.color, Qt.alpha(discrete.border.color, 0.30));
+            compare(unknown.color, Qt.alpha(frame.style.foreground, 0.20));
+
+            frame.history.customizations = '{"sim:1":{"name":"Secondary","color":"#c03040","infillColor":"#308030"}}';
+            compare(saturated.parent.color, Qt.alpha(Qt.color("#c03040"), 0.12));
+            compare(saturated.color, Qt.alpha(Qt.color("#c03040"), 0.30));
+            compare(small.parent.color, saturated.parent.color);
+            compare(half.color, Qt.alpha(discrete.border.color, 0.30));
+            compare(findChild(section, "processRow:0").details, "GPU: Secondary");
+
+            frame.history.reconcile(devices.concat({ id: "other", name: "AMD Radeon 610M", sensor: "other/usage" }), time);
+            compare(saturated.color, Qt.alpha(frame.style.foreground, 0.20));
+            frame.history.reconcile([devices[0]], time);
+            compare(saturated.color, Qt.alpha(frame.style.foreground, 0.20));
+            compare(half.color, Qt.alpha(discrete.border.color, 0.30));
         }
 
         function test_seriesColors() {

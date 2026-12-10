@@ -7,6 +7,7 @@ import org.kde.ksysguard.process as Process
 
 Item {
     id: root
+    required property GpuStore store
     required property GraphStyle style
     required property var enabledMetrics
     signal metricsEdited(var metrics)
@@ -23,10 +24,36 @@ Item {
     onSelectedMetricsChanged: Qt.callLater(root.refresh)
     onVisibleChanged: if (!visible) metricPopup?.close()
 
+    function gpuModelName(name) {
+        // The PCI database can wrap the model name in brackets after the chipset name.
+        const model = name.trim().match(/\[([^\]]+)\]$/)?.[1] ?? name;
+        return model.trim().replace(/^(amd|intel|nvidia)\s+/i, "").toLowerCase();
+    }
+
+    function gpuForName(name) {
+        if (typeof name !== "string")
+            return null;
+        const model = gpuModelName(name);
+        // The process model's numbered fallback uses the DRM minor, not the graph slot.
+        if (!model || /^gpu\s*\d*$/.test(model))
+            return null;
+        const matches = store.devices.filter(device => device.removedAt < 0 && gpuModelName(device.systemName) === model);
+        const device = matches.length === 1 ? matches[0] : null;
+        return device?.sensor && device.appearance?.color ? device : null;
+    }
+
+    function valueAt(row, column) {
+        return column < 0 ? undefined : processes.data(processes.index(row, column), Process.ProcessDataModel.Value);
+    }
+
     function refresh() {
         if (!observing)
             return;
         const count = processes.rowCount();
+        const attributes = processes.enabledAttributes;
+        const gpuNameColumn = attributes.indexOf("gpu_module");
+        const gpuUsageColumn = attributes.indexOf("gpu_usage");
+        const gpuMemoryColumn = attributes.indexOf("gpu_memory");
         const next = {};
         for (let index = 0; index < selectedMetrics.length; ++index) {
             const attribute = selectedMetrics[index].attribute;
@@ -35,16 +62,19 @@ Item {
                 ? processes.headerData(column, Qt.Horizontal, Process.ProcessDataModel.Maximum) : 100;
             const ranking = [];
             for (let row = 0; row < count; ++row) {
-                const value = processes.data(processes.index(row, column), Process.ProcessDataModel.Value);
+                const value = valueAt(row, column);
                 if (typeof value === "number" && Number.isFinite(value) && value > 0)
                     ranking.push({ row: row, value: value });
             }
             ranking.sort((a, b) => b.value - a.value || a.row - b.row);
             next[attribute] = ranking.slice(0, 8).map(entry => ({
-                name: processes.data(processes.index(entry.row, 0), Process.ProcessDataModel.Value),
-                pid: processes.data(processes.index(entry.row, 1), Process.ProcessDataModel.Value),
+                name: valueAt(entry.row, 0),
+                pid: valueAt(entry.row, 1),
                 usage: processes.data(processes.index(entry.row, column), Process.ProcessDataModel.FormattedValue),
-                share: Number.isFinite(limit) && limit > 0 ? entry.value / limit : null
+                share: Number.isFinite(limit) && limit > 0 ? entry.value / limit : null,
+                // KDE may retain a GPU name after the process stops using it.
+                gpuName: gpuNameColumn >= 0 && (valueAt(entry.row, gpuUsageColumn) > 0 || valueAt(entry.row, gpuMemoryColumn) > 0)
+                    ? valueAt(entry.row, gpuNameColumn) : ""
             }));
         }
         rankings = next;
@@ -55,7 +85,16 @@ Item {
         id: processes
         enabled: root.observing
         flatList: true
-        enabledAttributes: ["name", "pid"].concat(root.selectedMetrics.map(metric => metric.attribute))
+        enabledAttributes: {
+            const attributes = ["name", "pid"].concat(root.selectedMetrics.map(metric => metric.attribute));
+            if (processes.availableAttributes.includes("gpu_module")) {
+                for (const attribute of ["gpu_module", "gpu_usage", "gpu_memory"]) {
+                    if (processes.availableAttributes.includes(attribute) && !attributes.includes(attribute))
+                        attributes.push(attribute);
+                }
+            }
+            return attributes;
+        }
     }
     Timer {
         interval: 2000
@@ -203,20 +242,23 @@ Item {
         id: entry
         required property var process
         required property var metric
+        readonly property GpuState gpu: root.gpuForName(process?.gpuName)
+        readonly property color ink: gpu ? Qt.color(gpu.appearance.color) : root.style.foreground
         readonly property string ramShareText: metric.attribute === "vmRSS" && process?.share != null
             ? qsTr("%1% of system RAM").arg((process.share * 100).toLocaleString(Qt.locale(), "f", 2)) : ""
+        readonly property string details: [ramShareText, gpu ? qsTr("GPU: %1").arg(gpu.displayName) : ""].filter(Boolean).join("\n")
         height: Math.max(20, root.style.labelSize + 8)
         Accessible.role: Accessible.StaticText
         Accessible.name: qsTr("%1, PID %2, %3 %4")
             .arg(process?.name ?? "").arg(process?.pid ?? "").arg(metric.label).arg(process?.usage ?? "")
-        Accessible.description: ramShareText
+        Accessible.description: details
         Rectangle {
             anchors.fill: parent
             anchors.topMargin: 1
             anchors.bottomMargin: 1
             visible: entry.process?.share != null
             radius: 3
-            color: Qt.alpha(root.style.foreground, 0.06)
+            color: Qt.alpha(entry.ink, entry.gpu ? 0.12 : 0.06)
             Rectangle {
                 objectName: "processUsageBar"
                 anchors.left: parent.left
@@ -224,7 +266,7 @@ Item {
                     ? Math.min(parent.width, Math.max(1, parent.width * entry.process.share)) : 0
                 height: parent.height
                 radius: parent.radius
-                color: Qt.alpha(root.style.foreground, 0.20)
+                color: Qt.alpha(entry.ink, entry.gpu ? 0.30 : 0.20)
             }
         }
         RowLayout {
@@ -251,6 +293,6 @@ Item {
         Controls.ToolTip.visible: hover.hovered
         Controls.ToolTip.delay: root.style.supplementary && !root.style.reduced ? 350 : 0
         Controls.ToolTip.text: qsTr("%1 (PID %2)").arg(entry.process?.name ?? "").arg(entry.process?.pid ?? "")
-            + (entry.ramShareText ? "\n" + entry.ramShareText : "")
+            + (entry.details ? "\n" + entry.details : "")
     }
 }
