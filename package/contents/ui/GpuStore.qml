@@ -100,7 +100,8 @@ Item {
     }
 
     function timeout(entry) {
-        return root.staleMs || 3 * Math.max(root.samplingMs, entry.cadence);
+        return root.staleMs || Math.max(root.provider?.minimumStaleMs ?? 0,
+                                        3 * Math.max(root.samplingMs, entry.cadence));
     }
 
     function resetClock(timestamp) {

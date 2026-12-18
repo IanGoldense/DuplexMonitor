@@ -27,11 +27,17 @@
         </entry>
     </group>
     <group name="Appearance">
+        <entry name="widgetLabel" type="String">
+            <default>Horizon</default>
+        </entry>
         <entry name="followTheme" type="Bool">
             <default>true</default>
         </entry>
         <entry name="foregroundColor" type="String">
             <default>#222222</default>
+        </entry>
+        <entry name="showBackground" type="Bool">
+            <default>true</default>
         </entry>
         <entry name="backgroundColor" type="String">
             <default>#f7f7f7</default>

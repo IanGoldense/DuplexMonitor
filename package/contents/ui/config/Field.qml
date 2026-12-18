@@ -2,6 +2,9 @@ pragma ComponentBehavior: Bound
 
 import QtQuick
 import QtQuick.Controls as Controls
+import QtQuick.Dialogs as Dialogs
+import QtQuick.Layouts
+import "../lib/Preferences.js" as Preferences
 
 Loader {
     id: root
@@ -10,7 +13,8 @@ Loader {
     signal edited(var next)
     sourceComponent: spec.choices ? selectField
                    : spec.kind === "bool" ? toggleField
-                   : spec.kind === "text" ? textField : spinField
+                   : spec.kind === "text" ? textField
+                   : spec.kind === "color" ? colorField : spinField
 
     Component {
         id: toggleField
@@ -21,17 +25,41 @@ Loader {
     }
     Component {
         id: textField
-        Controls.TextField {
-            text: root.setting ?? ""
-            placeholderText: root.spec.placeholder ?? ""
-            maximumLength: root.spec.limit ?? 120
-            validator: root.spec.color ? colorValidator : null
-            onTextEdited: if (acceptableInput || text === "") root.edited(text)
-            onEditingFinished: if (!acceptableInput && text !== "") text = root.setting ?? ""
-            RegularExpressionValidator {
-                id: colorValidator
-                regularExpression: /^(#[a-fA-F0-9]{6})?$/
+        SettingTextField {}
+    }
+    Component {
+        id: colorField
+        RowLayout {
+            SettingTextField {
+                objectName: "input:" + root.spec.key
+                Layout.fillWidth: true
             }
+            Controls.Button {
+                objectName: "choose:" + root.spec.key
+                text: qsTr("Choose…")
+                Accessible.name: root.spec.pickerLabel
+                readonly property Dialogs.ColorDialog picker: Dialogs.ColorDialog {
+                    title: root.spec.pickerLabel
+                    onAccepted: root.edited(selectedColor.toString())
+                }
+                onClicked: {
+                    picker.selectedColor = Preferences.color(root.setting)
+                                         ? Qt.color(root.setting) : root.spec.fallbackColor;
+                    picker.open();
+                }
+            }
+        }
+    }
+    component SettingTextField: Controls.TextField {
+        text: root.setting ?? ""
+        placeholderText: root.spec.placeholder ?? ""
+        maximumLength: root.spec.limit ?? (root.spec.kind === "color" ? 7 : 120)
+        validator: root.spec.color || root.spec.kind === "color" ? colorValidator : null
+        onTextEdited: if (acceptableInput || text === "") root.edited(text)
+        onEditingFinished: if (!acceptableInput && text !== "") text = root.setting ?? ""
+        RegularExpressionValidator {
+            id: colorValidator
+            regularExpression: /^(#[a-fA-F0-9]{6})?$/
         }
     }
     Component {

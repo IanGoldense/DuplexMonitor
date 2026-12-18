@@ -26,7 +26,7 @@ PlasmoidItem {
                     ? Qt.color(root.settings.foregroundColor) : root.Kirigami.Theme.textColor
         background: !root.settings.followTheme && Preferences.color(root.settings.backgroundColor)
                     ? Qt.color(root.settings.backgroundColor) : root.Kirigami.Theme.backgroundColor
-        backgroundOpacity: root.settings.backgroundOpacity / 100
+        backgroundOpacity: root.settings.showBackground ? root.settings.backgroundOpacity / 100 : 0
         showBorder: root.settings.showBorder
         borderWidth: root.settings.borderWidth / 10
         waveWidth: root.settings.waveWidth / 10
@@ -75,6 +75,7 @@ PlasmoidItem {
     fullRepresentation: HorizonWidget {
         store: history
         style: appearance
+        widgetLabel: root.settings.widgetLabel
         showProcesses: root.settings.showProcesses
         processMetrics: root.settings.processMetrics
         simulation: root.settings.simulation

@@ -18,6 +18,48 @@ Item {
     TestCase {
         name: "Configuration"
         when: windowShown
+        function test_appearanceControls() {
+            const app = createTemporaryObject(appearance, root, { width: 680, height: 580 });
+            const label = findChild(app, "widgetLabel").item;
+            compare(label.text, "Horizon");
+            label.text = "Workstation GPU";
+            label.textEdited();
+            compare(app.cfg_widgetLabel, "Workstation GPU");
+            label.clear();
+            label.textEdited();
+            compare(app.cfg_widgetLabel, "");
+
+            const chooseForeground = findChild(app, "choose:foregroundColor");
+            const chooseBackground = findChild(app, "choose:backgroundColor");
+            compare(chooseForeground.enabled, false);
+            compare(chooseBackground.enabled, false);
+            findChild(app, "followTheme").edited(false);
+            chooseForeground.click();
+            const foreground = chooseForeground.picker;
+            tryCompare(foreground, "visible", true);
+            compare(foreground.selectedColor, Qt.color("#222222"));
+            foreground.selectedColor = Qt.color("#aabbcc");
+            foreground.accept();
+            compare(app.cfg_foregroundColor, "#aabbcc");
+            tryCompare(findChild(app, "input:foregroundColor"), "text", "#aabbcc");
+
+            chooseBackground.click();
+            const background = chooseBackground.picker;
+            tryCompare(background, "visible", true);
+            background.selectedColor = Qt.color("#142638");
+            background.accept();
+            compare(app.cfg_backgroundColor, "#142638");
+            compare(app.cfg_foregroundColor, "#aabbcc");
+
+            findChild(app, "showBackground").item.click();
+            compare(app.cfg_showBackground, false);
+            tryCompare(findChild(app, "backgroundOpacity"), "enabled", false);
+            findChild(app, "showBackground").item.click();
+            compare(app.cfg_showBackground, true);
+            tryCompare(findChild(app, "backgroundOpacity"), "enabled", true);
+            compare(app.cfg_backgroundColor, "#142638");
+        }
+
         function test_nativePageControls() {
             const dimensions = { width: 680, height: 580 };
             const monitor = createTemporaryObject(monitoring, root, dimensions);

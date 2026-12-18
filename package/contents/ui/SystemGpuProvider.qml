@@ -4,6 +4,9 @@ import "lib/Discovery.js" as Discovery
 
 TelemetryProvider {
     id: root
+    // Some GPU drivers report more slowly than KDE's advertised sensor cadence.
+    // Allow normal reports up to two seconds apart, with room for timer jitter.
+    minimumStaleMs: 3000
     property bool monitor: true
     property var subscriptions: Object.create(null)
     property var pending: Object.create(null)

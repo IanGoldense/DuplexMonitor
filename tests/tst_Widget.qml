@@ -3,12 +3,18 @@ pragma ComponentBehavior: Bound
 import QtQuick
 import QtTest
 import "../package/contents/ui" as Horizon
+import "../package/contents/ui/lib/Geometry.js" as Geometry
+import "../package/contents/ui/lib/History.js" as History
 import "../package/contents/ui/lib/Simulation.js" as Simulation
 
 Item {
     id: container
     width: 1000
     height: 690
+    Component {
+        id: nativeSource
+        Horizon.SystemGpuProvider { monitor: false }
+    }
     Component {
         id: fixture
         Item {
@@ -50,6 +56,31 @@ Item {
             return { id: id, value: reading, cadence: 1000 };
         }
 
+        function test_widgetLabel() {
+            const frame = createTemporaryObject(fixture, container, { width: 240, height: 120 });
+            const widget = frame.widget;
+            widget.showProcesses = false;
+            widget.simulation = false;
+            const label = findChild(widget, "widgetLabel");
+            const graph = findChild(widget, "graph");
+            tryCompare(label, "visible", false);
+            tryVerify(() => graph.mapToItem(widget, 0, 0).y === widget.layoutMargin);
+
+            widget.widgetLabel = "  GPU <Lab> telemetry with a label wider than the compact widget  ";
+            tryCompare(label, "visible", true);
+            compare(label.text, widget.widgetLabel.trim());
+            compare(label.textFormat, Text.PlainText);
+            compare(label.horizontalAlignment, Text.AlignLeft);
+            compare(label.mapToItem(widget, 0, 0).x, widget.layoutMargin);
+            tryVerify(() => label.truncated && graph.mapToItem(widget, 0, 0).y > widget.layoutMargin);
+            frame.style.foreground = "#aabbcc";
+            compare(label.color, Qt.color("#aabbcc"));
+
+            widget.widgetLabel = "  ";
+            tryCompare(label, "visible", false);
+            tryVerify(() => graph.mapToItem(widget, 0, 0).y === widget.layoutMargin);
+        }
+
         function test_stateTransitions() {
             const frame = createTemporaryObject(fixture, container, { width: 480, height: 240 });
             verify(frame);
@@ -81,6 +112,45 @@ Item {
             frame.history.advance(time + 70000);
             compare(frame.history.byId["sim:0"], undefined);
             compare(frame.history.devices.length, 2);
+        }
+
+        function test_fastSamplingWithSlowNativeGpu() {
+            const frame = createTemporaryObject(fixture, container, { width: 480, height: 240 });
+            const source = createTemporaryObject(nativeSource, container, { samplingMs: 500 });
+            const store = frame.history;
+            store.provider = source;
+            store.samplingMs = source.samplingMs;
+            const time = Date.now();
+            store.resetClock(time);
+            source.devices = Simulation.describe(2, 0, 0);
+            const discrete = store.byId["sim:0"];
+            const integrated = store.byId["sim:1"];
+            for (let elapsed = 0; elapsed <= 6000; elapsed += 500) {
+                store.advance(time + elapsed);
+                const readings = [{ id: "sim:1", value: 20, cadence: 500 }];
+                if (elapsed % 2000 === 0)
+                    readings.push({ id: "sim:0", value: 40, cadence: 500 });
+                source.reported(time + elapsed, readings);
+                compare(discrete.status, "live");
+                compare(integrated.status, "live");
+            }
+            compare(discrete.history.map(point => point.value), [40, 40, 40, 40]);
+            compare(integrated.history.length, 13);
+            const graph = findChild(frame.widget, "graph");
+            store.advance(time + 8000);
+            compare(discrete.status, "live");
+            compare(Geometry.segments(discrete.history, store.now, store.historyMs, graph.area, 0, true).length, 1);
+            compare(History.at(discrete.history, time + 1000), 40);
+            compare(History.at(discrete.history, store.now, true), 40);
+
+            store.advance(time + 9001);
+            compare(discrete.status, "stale");
+            compare(discrete.history[discrete.history.length - 1].value, null);
+            store.staleMs = 1000;
+            source.reported(time + 10000, [{ id: "sim:0", value: 50, cadence: 500 }]);
+            store.advance(time + 11001);
+            compare(discrete.status, "stale");
+            compare(discrete.history[discrete.history.length - 1].time, time + 11000);
         }
 
         function test_suspendAndWindowChanges() {

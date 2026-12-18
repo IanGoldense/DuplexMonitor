@@ -7,6 +7,7 @@ Item {
     id: root
     required property GpuStore store
     required property GraphStyle style
+    property string widgetLabel: ""
     property bool showProcesses: true
     property var processMetrics: ["usage"]
     property bool simulation: false
@@ -32,13 +33,34 @@ Item {
         anchors.margins: root.layoutMargin
         anchors.rightMargin: processSidebar.visible ? processSidebar.width + 2 * root.layoutMargin : 0
         spacing: 2
-        Text {
-            visible: root.simulation
-            text: qsTr("SIMULATION")
-            color: root.style.foreground
-            font.family: root.style.fontFamily
-            font.pixelSize: root.style.labelSize
-            font.bold: true
+        RowLayout {
+            Layout.fillWidth: true
+            visible: title.text.length > 0 || root.simulation
+            spacing: root.layoutMargin
+            Text {
+                id: title
+                objectName: "widgetLabel"
+                Layout.fillWidth: true
+                Layout.minimumWidth: 0
+                visible: text.length > 0
+                text: root.widgetLabel.trim()
+                textFormat: Text.PlainText
+                horizontalAlignment: Text.AlignLeft
+                maximumLineCount: 1
+                elide: Text.ElideRight
+                color: root.style.foreground
+                font.family: root.style.fontFamily
+                font.pixelSize: root.style.labelSize
+                font.bold: true
+            }
+            Text {
+                visible: root.simulation
+                text: qsTr("SIMULATION")
+                color: root.style.foreground
+                font.family: root.style.fontFamily
+                font.pixelSize: root.style.labelSize
+                font.bold: true
+            }
         }
         HorizonGraph {
             id: graph
