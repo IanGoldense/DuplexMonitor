@@ -6,13 +6,13 @@ Development host was CachyOS Linux with Plasma, KSystemStats, and libksysguard 6
 
 | Check | Result |
 | --- | --- |
-| Qt Quick Test with the offscreen software backend, at 1×, 1.25×, and 2× | 30 passes, zero failures at each scale |
+| Qt Quick Test with the offscreen software backend, at 1×, 1.25×, and 2× | 33 passes, zero failures at each scale |
 | Qt 6 `qmllint` on package, development files, and tests | Clean |
 | Asset archive and native package commands | Built and installed, inspected, upgraded, and removed via `kpackagetool6` with isolated XDG directories |
 | Plasma Windowed | Loaded the installed archive offscreen and in a private KWin Wayland compositor. The KCM pages were exercised separately with Qt Quick Test. |
 | Live KSystemStats | Two devices supplied valid usage readings on independent sensor paths. In the two-provider probe, both sensors continued reporting to the remaining provider after the peer was removed. |
-| Widget tests | Check both gradient directions, independent line and infill colors, the center gap, right-edge layout, live traces between reports, legend order, and time labels at different history lengths. The process cases exercise responsive visibility, checkbox selection, and usage bar sizing. |
-| Visual review | Inspected the Processes sidebar and Resources checklist alongside the light, overlap, and compact graph layouts. |
+| Widget tests | Check both gradient directions, independent line and infill colors, the center gap, right-edge layout, live traces between reports (including slower native GPU updates), widget labels, legend order, and time labels at different history lengths. The process cases exercise responsive visibility, checkbox selection, usage bar sizing, and GPU-matched colors. |
+| Visual review | Inspected the refreshed Processes sidebar and Resources checklist, custom label and transparent background layout, and Appearance configuration page alongside the light, overlap, and compact graph layouts. |
 
 Plasma’s KCM page stack emitted a temporary scene-placement warning while creating the initial Monitoring page. The native smoke script retains that line in the log and checks for other Horizon QML diagnostics. See the [upstream Kirigami report](https://bugs.kde.org/show_bug.cgi?id=501674).
 
@@ -32,14 +32,16 @@ The integrated check uses a private D-Bus session and temporary XDG directories.
 
 | Capture | Scenario |
 | --- | --- |
-| [Dark, with Processes](docs/previews/processes-dark.png) | 880 × 360 logical pixels, two GPU traces and CPU and RAM rankings |
-| [Resources checklist](docs/previews/resources-dark.png) | Same layout with CPU and RAM checked and GPU available |
+| [Dark, with Processes](docs/previews/processes-dark.png) | 920 × 400 logical pixels, two GPU traces and color-coded CPU, RAM, and GPU rankings |
+| [Resources checklist](docs/previews/resources-dark.png) | Same layout with CPU, RAM, and GPU checked |
+| [Transparent, with custom label](docs/previews/transparent-dark.png) | 880 × 300 logical pixels, background disabled over a desktop-style backdrop, with the sidebar hidden |
+| [Appearance settings](docs/previews/appearance-light.png) | 640 × 552 logical pixels, custom widget label, color pickers, and background visibility control |
 | [Light, wide](docs/previews/instrument-light.png) | 880 × 400 logical pixels, two color-coded horizons |
 | [Dark, narrow](docs/previews/overlap-dark.png) | 260 × 500 logical pixels at 1.25× scaling, six overlapping series |
 | [Compact](docs/previews/compact-gaps.png) | 240 × 120 logical pixels, four GPUs, missing and unsupported telemetry, scrollable legend |
 | [Package screenshot](package/contents/screenshot.png) | 256 × 192 logical pixels, two GPU traces in the compact dark layout |
 
-The dark Processes and checklist captures use the applet’s QML components in their live layout with seeded GPU traces and sample process rows. The package screenshot also uses seeded GPU traces. Use `scripts/preview` to capture graph scenarios in simulation mode, which hides the sidebar.
+The dark Processes, checklist, and transparent captures use the applet’s QML components in their live layouts with seeded GPU traces and sample process rows where shown. The Appearance capture uses the current configuration page. The package screenshot also uses seeded GPU traces. Use `scripts/preview` to capture graph scenarios in simulation mode, which hides the sidebar.
 
 ```sh
 QT_QPA_PLATFORM=offscreen QT_QUICK_BACKEND=software scripts/preview \
